@@ -5,9 +5,9 @@ SlidePanel 是一个能贴着屏幕边缘滑出的桌面侧边面板浏览器。
 ## 仓库结构
 
 - [`windows/`](windows/) — Windows 桌面端实现（.NET 10 + WPF + WebView2）、几何测试与 WiX 安装包
+- [`website/`](website/) — 项目展示官网（支持 GitHub Pages 自动部署）
 - [`macos/`](macos/) — macOS 端预留目录（规划中）
 - [`linux/`](linux/) — Linux 端预留目录（规划中）
-- [`docs/`](docs/) — 设计与实现记录
 
 ## 运行 Windows 版样机
 

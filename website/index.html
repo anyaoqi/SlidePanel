@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SlidePanel — 贴在屏幕边缘的轻量桌面面板</title>
+  <meta name="description" content="SlidePanel 是一个能贴着屏幕边缘滑出的桌面侧边面板浏览器。鼠标轻触即看，原窗口保留键盘焦点，用完即收。">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top" aria-label="SlidePanel 首页">
+        <img src="assets/icon.png" alt="" width="28" height="28">
+        <span>SlidePanel</span>
+      </a>
+      <nav class="nav" aria-label="主导航">
+        <a href="#features">核心特性</a>
+        <a href="#shortcuts">快捷键</a>
+        <a href="#platforms">平台支持</a>
+        <button type="button" class="theme-btn" id="themeToggle" aria-label="切换深浅主题" title="切换深浅主题">
+          <span class="theme-dot" aria-hidden="true"></span>
+          <span id="themeLabel">浅色</span>
+        </button>
+        <a class="nav-cta" href="https://github.com/anyaoqi/SlidePanel" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Windows 10 / 11 轻量边栏工作台</p>
+          <h1>屏幕边缘轻轻一滑，<br>常用网页随时在手边。</h1>
+          <p class="lead">
+            无需在窗口间反复 Alt+Tab。将鼠标停在屏幕边缘，SlidePanel 安静滑出预览网页、AI 助手或翻译工具；原有应用继续保留键盘焦点，移开鼠标自动收起。
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/anyaoqi/SlidePanel/releases/latest" target="_blank" rel="noopener">
+              下载 Windows 版
+            </a>
+            <button type="button" class="btn btn-secondary" id="demoTriggerBtn">
+              试着滑出面板
+            </button>
+          </div>
+          <p class="hero-meta">
+            <span>全局快捷键 <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd></span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>基于系统 WebView2 · 本地运行无追踪</span>
+          </p>
+        </div>
+
+        <div class="hero-stage" aria-label="SlidePanel 触边滑出交互演示">
+          <div class="desktop-sim is-open" id="desktopSim">
+            <div class="sim-bg-window">
+              <div class="sim-win-bar">
+                <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                <span class="sim-win-title">notes.md — 正在专注编辑（焦点保持不变）</span>
+              </div>
+              <div class="sim-editor">
+                <div class="line w72"></div>
+                <div class="line w88"></div>
+                <div class="line w54"></div>
+                <div class="line w80"></div>
+                <div class="sim-cursor-row">
+                  <span class="line w42"></span><span class="caret" aria-hidden="true"></span>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="edge-pill" id="edgePill" aria-label="将鼠标移至右侧边缘呼出 SlidePanel" title="悬停或点击呼出 SlidePanel">
+              <span>‹</span>
+            </button>
+
+            <aside class="sim-panel" id="simPanel" aria-label="SlidePanel 模拟面板">
+              <div class="sim-rail">
+                <button type="button" class="rail-ico" id="simCollapse" title="收起面板" aria-label="收起面板">›</button>
+                <span class="rail-ico active" aria-hidden="true">⌂</span>
+                <span class="rail-tab" title="DeepSeek">D</span>
+                <span class="rail-tab" title="ChatGpt">C</span>
+                <span class="rail-tab" title="GitHub">G</span>
+                <span class="rail-spacer"></span>
+                <span class="rail-ico" aria-hidden="true">+</span>
+                <button type="button" class="rail-ico" id="simPin" title="固定面板" aria-label="固定面板">⌖</button>
+                <span class="rail-ico" aria-hidden="true">⋯</span>
+                <span class="rail-ico danger" aria-hidden="true">⏻</span>
+              </div>
+              <div class="sim-content">
+                <div class="sim-search">
+                  <span class="engine">必应 ▾</span>
+                  <span class="placeholder">输入网址或搜索词</span>
+                  <span class="go">→</span>
+                </div>
+                <div class="sim-section-head">快捷访问</div>
+                <div class="sim-tiles">
+                  <div class="sim-tile"><span>谷</span><small>谷歌</small></div>
+                  <div class="sim-tile"><span>百</span><small>百度</small></div>
+                  <div class="sim-tile"><span>C</span><small>ChatGpt</small></div>
+                  <div class="sim-tile"><span>D</span><small>DeepSeek</small></div>
+                  <div class="sim-tile"><span>G</span><small>Gemini</small></div>
+                  <div class="sim-tile"><span>豆</span><small>豆包</small></div>
+                  <div class="sim-tile"><span>译</span><small>百度翻译</small></div>
+                  <div class="sim-tile"><span>译</span><small>谷歌翻译</small></div>
+                  <div class="sim-tile"><span>G</span><small>GitHub</small></div>
+                </div>
+              </div>
+            </aside>
+
+            <div class="sim-taskbar">
+              <span>SlidePanel · 悬停或点击右侧/按钮体验收起与滑出</span>
+              <span id="simStateText">已呼出（焦点仍在编辑器）</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2>为“顺手瞄一眼”和“随手查一下”而设计</h2>
+          <p>不是又一个笨重的全屏浏览器，而是安静驻留在桌面边缘的轻量工作区。</p>
+        </div>
+        <div class="bento">
+          <article class="card card-wide">
+            <span class="badge">核心交互</span>
+            <h3>触边无焦点预览，不打断正在输入的工作</h3>
+            <p>鼠标移至屏幕左/右边缘或角落即可滑出面板，此时编辑器、终端或游戏依然保留键盘焦点；需要操作网页时点一下即可激活，切走自动收回。</p>
+          </article>
+          <article class="card">
+            <span class="badge">高频直达</span>
+            <h3>内置 AI 与日常快捷入口</h3>
+            <p>默认集成谷歌、百度、ChatGpt、DeepSeek、Gemini、豆包、百度/谷歌翻译与 GitHub，也支持收藏任意常用站点、快速草稿和本地 PDF 阅读。</p>
+          </article>
+          <article class="card">
+            <span class="badge">原生质感</span>
+            <h3>Win11 亚克力磨砂与自由停靠</h3>
+            <p>支持跟随系统深浅色与透明度滑块调节；可左侧停靠、右侧停靠或拖离边缘成为浮动窗口，自动避开任务栏、全屏窗口与相邻屏幕接缝。</p>
+          </article>
+          <article class="card card-wide">
+            <span class="badge">本地优先</span>
+            <h3>极简轻量，配置与数据完全留在本地</h3>
+            <p>直接复用 Windows 系统内置的 WebView2 Runtime，无需捆绑庞大浏览器内核。页签状态、快捷键与浏览数据均保存在本机 <code>%LOCALAPPDATA%\SlidePanel</code>。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="shortcuts">
+      <div class="container split-grid">
+        <div>
+          <h2>常用快捷键</h2>
+          <p class="section-sub">支持自定义全局唤起键，以及显示/隐藏延迟滑块调节与一键同步。</p>
+          <dl class="shortcut-list">
+            <div><dt><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd></dt><dd>全局唤起或收起面板</dd></div>
+            <div><dt><kbd>Ctrl</kbd> + <kbd>L</kbd></dt><dd>聚焦网页地址栏</dd></div>
+            <div><dt><kbd>Ctrl</kbd> + <kbd>T</kbd> / <kbd>W</kbd></dt><dd>新建或关闭临时页签</dd></div>
+            <div><dt><kbd>Ctrl</kbd> + <kbd>,</kbd></dt><dd>打开设置页</dd></div>
+            <div><dt><kbd>Esc</kbd></dt><dd>退出菜单或收起面板</dd></div>
+          </dl>
+        </div>
+
+        <div id="platforms">
+          <h2>平台支持路线</h2>
+          <p class="section-sub">采用 Monorepo 多平台目录结构，优先打磨各系统原生手感。</p>
+          <ul class="roadmap">
+            <li class="done">
+              <div>
+                <strong>Windows 10 / 11 (x64)</strong>
+                <p>基于 .NET 10 + WPF + WebView2，已提供便携运行与 MSI 安装包。</p>
+              </div>
+              <span class="pill ok">已可用</span>
+            </li>
+            <li>
+              <div>
+                <strong>macOS (Apple Silicon / Intel)</strong>
+                <p>预留 <code>macos/</code> 目录，计划基于 AppKit + WKWebView 原生实现。</p>
+              </div>
+              <span class="pill">规划中</span>
+            </li>
+            <li>
+              <div>
+                <strong>Linux (X11 / Wayland)</strong>
+                <p>预留 <code>linux/</code> 目录，将针对桌面协议与 WebKit 容器单独适配。</p>
+              </div>
+              <span class="pill">规划中</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/icon.png" alt="" width="20" height="20">
+        <span>SlidePanel</span>
+      </div>
+      <p class="footer-note">轻量桌面侧滑面板 · 配置与数据本地存储 · <a href="https://github.com/anyaoqi/SlidePanel" target="_blank" rel="noopener">GitHub</a></p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
