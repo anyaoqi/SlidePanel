@@ -117,4 +117,4 @@ jobs:
             "artifacts/SlidePanel-v$ver-win-x64.msi" `
             --target "${{ github.sha }}" `
             --title "SlidePanel $tag" `
-            --generate-release-notes
+            --generate-notes
