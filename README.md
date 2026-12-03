@@ -61,7 +61,7 @@ Download the latest build from [GitHub Releases](https://github.com/anyaoqi/Slid
 | `SlidePanel-v*-win-x64-portable.zip` | Self-contained portable folder archive | Fastest cold start without self-extraction |
 | `SlidePanel-v*-win-x64.msi` | Windows Installer (Start Menu shortcut + WebView2 check) | Standard desktop installation |
 
-> **Note:** On launch, SlidePanel stays ready in the system tray (or shows its subtle edge launcher). Pass `--show` to open the panel immediately on startup.
+> **Note:** On normal launch, SlidePanel opens the panel right away; re-launching while already running wakes the existing panel. Pass `--background` to start silently in the system tray (used automatically for Windows logon startup).
 
 ---
 

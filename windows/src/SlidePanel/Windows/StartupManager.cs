@@ -73,12 +73,12 @@ internal static class StartupManager
             return null;
 
         if (!string.Equals(Path.GetFileNameWithoutExtension(processPath), "dotnet", StringComparison.OrdinalIgnoreCase))
-            return $"\"{processPath}\"";
+            return $"\"{processPath}\" --background";
 
         string? entryAssembly = Environment.GetCommandLineArgs().FirstOrDefault();
         if (string.IsNullOrWhiteSpace(entryAssembly) ||
             !entryAssembly.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             return null;
-        return $"\"{processPath}\" \"{Path.GetFullPath(entryAssembly)}\"";
+        return $"\"{processPath}\" \"{Path.GetFullPath(entryAssembly)}\" --background";
     }
 }

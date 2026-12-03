@@ -166,7 +166,10 @@ public partial class PanelWindow : Window
         tray.Visible = true;
         pointerTimer.Interval = IdlePoll;
         pointerTimer.Start();
-        if (Environment.GetCommandLineArgs().Contains("--show", StringComparer.Ordinal))
+        bool startInBackground = Environment.GetCommandLineArgs().Any(arg =>
+            string.Equals(arg, "--background", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(arg, "--tray", StringComparison.OrdinalIgnoreCase));
+        if (!startInBackground)
             Open(activate: true);
         else if (settings.Floating is not null)
             Open(activate: false);
@@ -436,6 +439,13 @@ public partial class PanelWindow : Window
         double widthDips = monitor?.Dips(headerOverlay.CurrentBounds.Width) ?? 400;
         double currentCardDips = headerOverlay.MeasureHeaderDipHeight(widthDips);
         headerOverlay.Animate(false, currentCardDips);
+    }
+
+    internal void WakeFromSecondInstance()
+    {
+        if (closing || dialogOpen)
+            return;
+        Open(activate: true);
     }
 
     private void Open(bool activate) => OpenOnScreen(activate, Forms.Screen.FromPoint(Desktop.Pointer));
