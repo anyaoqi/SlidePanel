@@ -1,0 +1,38 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="SlidePanel" Manufacturer="SlidePanel" Version="0.2.0"
+           UpgradeCode="892e4f50-a6c6-47bf-9c68-b91563dae09e" Scope="perMachine" Language="1033">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of SlidePanel is already installed."/>
+    <MediaTemplate EmbedCab="yes"/>
+    <Property Id="WEBVIEW2_MACHINE">
+      <RegistrySearch Id="RuntimeMachine" Root="HKLM" Bitness="always32" Type="raw"
+                      Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv"/>
+    </Property>
+    <Property Id="WEBVIEW2_USER">
+      <RegistrySearch Id="RuntimeUser" Root="HKCU" Type="raw"
+                      Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv"/>
+    </Property>
+    <Launch Condition='Installed OR (WEBVIEW2_MACHINE AND WEBVIEW2_MACHINE &lt;&gt; "0.0.0.0") OR (WEBVIEW2_USER AND WEBVIEW2_USER &lt;&gt; "0.0.0.0")'
+            Message="Install the Microsoft Edge WebView2 Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/ and run SlidePanel Setup again."/>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="SlidePanel"/>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder"/>
+    <Feature Id="SlidePanelFeature" Title="SlidePanel">
+      <ComponentGroupRef Id="ApplicationFiles"/>
+    </Feature>
+  </Package>
+  <Fragment>
+    <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.PublishDirectory)\**">
+        <Exclude Files="$(var.PublishDirectory)\SlidePanel.exe"/>
+        <Exclude Files="$(var.PublishDirectory)\**\*.pdb"/>
+      </Files>
+      <Component Id="SlidePanelLauncher">
+        <File Id="SlidePanelExe" Source="$(var.PublishDirectory)\SlidePanel.exe" KeyPath="yes">
+          <Shortcut Id="SlidePanelStartMenu" Directory="ProgramMenuFolder" Name="SlidePanel" Advertise="yes"
+                    WorkingDirectory="INSTALLFOLDER"/>
+        </File>
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

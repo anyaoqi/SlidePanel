@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>草稿</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    color: #1d2c3c;
+    background: #fafbfd94;
+    font: 14px/1.65 "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    max-width: 42rem;
+    margin: auto;
+    padding: 24px clamp(18px, 6vw, 40px);
+    display: flex;
+    flex-direction: column;
+  }
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  h1 {
+    margin: 0;
+    font-weight: 600;
+    font-size: clamp(20px, 5vw, 26px);
+    line-height: 1.25;
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  button {
+    font: inherit;
+    font-size: 12.5px;
+    padding: 5px 11px;
+    border-radius: 7px;
+    border: 1px solid #b5c3d3;
+    background: #ffffffbf;
+    color: #1d2c3c;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: #ffffff; border-color: #6b88aa; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button:focus-visible, textarea:focus-visible, a:focus-visible {
+    outline: 2px solid #2e597f;
+    outline-offset: 2px;
+  }
+  .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: #4c6074;
+  }
+  label { font-weight: 600; color: #1d2c3c; }
+  textarea {
+    flex: 1;
+    display: block;
+    width: 100%;
+    min-height: 200px;
+    padding: 13px 15px;
+    resize: none;
+    border: 1px solid #aab8c6;
+    border-radius: 10px;
+    background: #ffffffd6;
+    color: inherit;
+    font: inherit;
+    line-height: 1.7;
+  }
+  textarea::placeholder { color: #5b6e82; }
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 16px;
+    margin-top: 12px;
+    font-size: 13px;
+  }
+  #save-status { color: #4c6074; margin: 0; }
+  a { color: #2e597f; text-underline-offset: .2em; }
+  .undo-link {
+    background: transparent;
+    border: none;
+    padding: 0 4px;
+    color: #2e597f;
+    text-decoration: underline;
+    font-size: 13px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { color: #f2f6fc; background: #192333d9; }
+    label { color: #f2f6fc; }
+    .label-row, #save-status, textarea::placeholder { color: #c0cfe3; }
+    textarea { border-color: #526884; background: #253145dd; }
+    button { border-color: #526884; background: #2a374de6; color: #f2f6fc; }
+    button:hover:not(:disabled) { background: #33435e; border-color: #82a4cf; }
+    a, .undo-link { color: #abceff; }
+    button:focus-visible, textarea:focus-visible, a:focus-visible { outline-color: #abceff; }
+  }
+</style>
+<main>
+  <div class="header">
+    <h1>快速草稿</h1>
+    <div class="actions">
+      <button type="button" id="copy-btn">复制全部</button>
+      <button type="button" id="clear-btn">清空</button>
+    </div>
+  </div>
+  <div class="label-row">
+    <label for="draft">随手记下一句话或代码片段</label>
+    <span id="char-count">0 / 65,536</span>
+  </div>
+  <textarea id="draft" placeholder="在这里输入内容，将自动防抖保存在本机…" maxlength="65536" spellcheck="false"></textarea>
+  <div class="footer">
+    <p id="save-status" role="status">正在读取本机草稿…</p>
+    <a href="guide.html" target="_blank" rel="noopener">在新页签打开使用指南</a>
+  </div>
+</main>
+<script>
+  const draft = document.querySelector("#draft");
+  const status = document.querySelector("#save-status");
+  const count = document.querySelector("#char-count");
+  const copyBtn = document.querySelector("#copy-btn");
+  const clearBtn = document.querySelector("#clear-btn");
+  const host = window.chrome?.webview;
+  const saveFailed = "暂时无法保存草稿。请在关闭前复制内容。";
+  const maxLen = 65536;
+  let revision = 0;
+  let saveTimer = null;
+  let dirty = false;
+  let lastCleared = null;
+
+  function updateMeta() {
+    const len = draft.value.length;
+    count.textContent = `${len.toLocaleString()} / ${maxLen.toLocaleString()}`;
+    copyBtn.disabled = len === 0;
+    clearBtn.disabled = len === 0;
+  }
+
+  function flushSave() {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    if (!dirty || !host) return;
+    dirty = false;
+    status.textContent = "正在保存…";
+    host.postMessage({ type: "save-draft", text: draft.value, revision: ++revision });
+  }
+
+  function scheduleSave() {
+    dirty = true;
+    status.textContent = "等待保存…";
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSave, 300);
+  }
+
+  copyBtn.addEventListener("click", async () => {
+    if (!draft.value) return;
+    try {
+      await navigator.clipboard.writeText(draft.value);
+      status.textContent = "已复制到剪贴板。";
+    } catch {
+      draft.select();
+      status.textContent = "请按 Ctrl+C 复制选中内容。";
+    }
+  });
+
+  clearBtn.addEventListener("click", () => {
+    if (!draft.value) return;
+    lastCleared = draft.value;
+    draft.value = "";
+    updateMeta();
+    scheduleSave();
+    status.textContent = "已清空。";
+    const undo = document.createElement("button");
+    undo.type = "button";
+    undo.className = "undo-link";
+    undo.textContent = "撤销";
+    undo.addEventListener("click", () => {
+      if (lastCleared === null) return;
+      draft.value = lastCleared;
+      lastCleared = null;
+      updateMeta();
+      scheduleSave();
+      draft.focus();
+    });
+    status.appendChild(undo);
+    draft.focus();
+  });
+
+  if (!host) {
+    status.textContent = saveFailed;
+  } else {
+    host.addEventListener("message", ({ data }) => {
+      if (data.type === "draft-loaded" && revision === 0) {
+        if (data.text !== null) draft.value = data.text;
+        updateMeta();
+        status.textContent = data.text === null ? "无法读取上次保存的草稿。" : "草稿自动保存在本机。";
+      } else if (data.type === "draft-saved" && data.revision === revision) {
+        status.textContent = data.saved ? "已保存到本机。" : saveFailed;
+      }
+    });
+    host.postMessage({ type: "read-draft" });
+    draft.addEventListener("input", () => {
+      lastCleared = null;
+      updateMeta();
+      scheduleSave();
+    });
+    window.addEventListener("pagehide", flushSave);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flushSave();
+    });
+  }
+  updateMeta();
+</script>
+</html>

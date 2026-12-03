@@ -1,0 +1,58 @@
+<Window x:Class="SlidePanel.Windows.PanelPrompt"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:a="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" Width="376" SizeToContent="Height"
+        FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13" UseLayoutRounding="True">
+  <Window.Resources>
+    <Style TargetType="TextBox">
+      <Setter Property="MinHeight" Value="36"/><Setter Property="Padding" Value="10,6"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/><Setter Property="CaretBrush" Value="{DynamicResource Accent}"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="Field" CornerRadius="8" Background="{DynamicResource FieldSurface}" BorderBrush="{DynamicResource Outline}" BorderThickness="1"
+                    Padding="{TemplateBinding Padding}">
+              <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Border Margin="10" CornerRadius="14" Background="{DynamicResource PopupSurface}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" Padding="20,18">
+    <Border.Effect><DropShadowEffect Color="#1E2638" BlurRadius="14" ShadowDepth="3" Opacity=".24"/></Border.Effect>
+    <StackPanel>
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                Style="{DynamicResource HomeAction}" Padding="0" HorizontalContentAlignment="Center" Width="28" Height="28"
+                ToolTip="关闭 (Esc)" a:AutomationProperties.Name="关闭弹框" IsCancel="True"/>
+        <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="19"
+                   VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+      </DockPanel>
+      <TextBlock x:Name="Description" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,16" LineHeight="19"/>
+      <Label x:Name="FieldLabel" Padding="0" Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+      <ContentControl x:Name="InputHost" Focusable="False"/>
+      <StackPanel x:Name="OptionalField" Visibility="Collapsed" Margin="0,12,0,0">
+        <Label x:Name="NameLabel" Content="网站名称（选填）" Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold" Padding="0" Margin="0,0,0,6"/>
+        <ContentControl x:Name="NameHost" Focusable="False"/>
+      </StackPanel>
+      <TextBlock x:Name="ErrorMessage" Foreground="{DynamicResource DangerText}" TextWrapping="Wrap" Margin="0,10,0,0"
+                 Visibility="Collapsed" a:AutomationProperties.LiveSetting="Polite"/>
+      <DockPanel Margin="0,18,0,0" LastChildFill="False">
+        <Button x:Name="SecondaryAction" DockPanel.Dock="Left" Visibility="Collapsed" MinWidth="78" Height="34"
+                Style="{DynamicResource HomeAction}" HorizontalContentAlignment="Center"/>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button IsCancel="True" Content="取消" MinWidth="64" Height="34" Margin="0,0,8,0"
+                  Style="{DynamicResource HomeAction}" HorizontalContentAlignment="Center"/>
+          <Button x:Name="Confirm" IsDefault="True" MinWidth="76" Height="34" Style="{DynamicResource HomeSubmit}"/>
+        </StackPanel>
+      </DockPanel>
+    </StackPanel>
+  </Border>
+</Window>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使用指南</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    color: #1d2c3c;
+    background: #fafbfd94;
+    font: 14px/1.75 "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  body { max-width: 40rem; margin: auto; padding: 24px clamp(18px, 6vw, 44px) 40px; }
+  h1 { margin: 0 0 10px; font-size: clamp(22px, 5.5vw, 28px); line-height: 1.25; font-weight: 600; }
+  h2 { font-size: 16.5px; margin: 0; font-weight: 600; }
+  section { border-top: 1px solid #b3c0cf; padding: 16px 0; }
+  p { color: #4c6074; margin: 8px 0; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 14px 0 20px; }
+  a { color: #2e597f; text-underline-offset: .22em; }
+  kbd { font: 12px "Microsoft YaHei UI", "Segoe UI", sans-serif; border: 1px solid #aab8c6; padding: 2px 6px; border-radius: 5px; }
+  @media (prefers-color-scheme: dark) {
+    :root { color: #f2f6fc; background: #192333d9; }
+    section, kbd { border-color: #526884; }
+    p { color: #c0cfe3; }
+    a { color: #abceff; }
+  }
+</style>
+<main>
+  <h1>使用指南</h1>
+  <nav aria-label="目录">
+    <a href="#edge">呼出与停靠</a>
+    <a href="#sites">浏览网页</a>
+    <a href="#pdf">查看 PDF</a>
+    <a href="#shortcut">键盘操作</a>
+    <a href="#motion">外观与动画</a>
+  </nav>
+  <section id="edge">
+    <h2>呼出与停靠</h2>
+    <p>点击屏幕边缘上方的展开箭头，或将指针短暂停在屏幕边缘。用指针预览时，原来的窗口仍可接收键盘输入。点击左栏顶部的箭头即可收起。</p>
+    <p>按住顶部标题栏拖动可将面板变为浮动窗口。将窗口拖近屏幕左边或右边，出现蓝色停靠预览框后松开即可重新停靠。停靠时点击左栏图钉可保持展开，也可在「交互」设置中关闭悬浮展开按钮。</p>
+  </section>
+  <section id="sites">
+    <h2>浏览网页</h2>
+    <p>点击左栏顶部的房子图标或底部的「+」打开首页。输入网址可直接打开，输入关键词即可搜索，点击搜索框左端可切换百度、谷歌或必应。</p>
+    <p>首页的「添加快捷网站」和网页标题旁的星标都能把站点加入快捷访问与左栏「常用」。悬停卡片右上角或右键卡片可移除（可在首页或设置中一键恢复默认站点）；右键左栏常用站点可重命名、排序或批量关闭其他临时页签，也可以直接用鼠标中键关闭页签。</p>
+    <p>点击地址栏旁的按钮可后退、前进、重新加载或停止正在加载的页面。点击网页标题旁的「···」可复制网址或标题链接，并在默认浏览器中打开。</p>
+  </section>
+  <section id="pdf">
+    <h2>查看 PDF</h2>
+    <p>在设置页的「工具」中打开本地 PDF。拖动窗口上下边缘可调整高度，拖动侧边细线可调整宽度。浮动时可拖动四角同时调整宽高，停靠时可拖动朝向屏幕中央的两个角，设置页支持一键恢复默认尺寸。</p>
+  </section>
+  <section id="shortcut">
+    <h2>键盘操作</h2>
+    <p>全局快捷键默认 <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> 唤起或收起面板（点击窗口右下角快捷键可修改或恢复默认）。按 <kbd>Esc</kbd> 先退出菜单或地址编辑，再按一次收起面板。</p>
+    <p>面板内支持 <kbd>Ctrl</kbd> + <kbd>L</kbd> 聚焦地址栏、<kbd>Ctrl</kbd> + <kbd>T</kbd> 新建页签、<kbd>Ctrl</kbd> + <kbd>W</kbd> 关闭当前页签、<kbd>Ctrl</kbd> + <kbd>Tab</kbd> 切换页签、<kbd>Ctrl</kbd> + <kbd>1</kbd>~<kbd>9</kbd> 直达页签、<kbd>Ctrl</kbd> + <kbd>,</kbd> 打开设置以及 <kbd>F5</kbd> 刷新。</p>
+  </section>
+  <section id="motion">
+    <h2>外观与动画</h2>
+    <p>点击左栏底部的「···」打开设置页。「外观」支持跟随系统、浅色和深色主题，可实时调整亚克力磨砂透明度及开关首页必应每日壁纸。「交互」可设置触边响应延迟、开启登录 Windows 自动启动及启用「舒缓的展开和收起动画」。</p>
+    <p><a href="draft.html">打开快速草稿</a></p>
+  </section>
+</main>
+</html>

@@ -1,0 +1,11 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputName>SlidePanel.Setup</OutputName>
+    <PublishDirectory>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\src\SlidePanel\bin\Prototype\win-x64'))</PublishDirectory>
+    <DefineConstants>PublishDirectory=$(PublishDirectory)</DefineConstants>
+  </PropertyGroup>
+  <Target Name="CheckPublishedApp" BeforeTargets="Build" Condition="!Exists('$(PublishDirectory)\SlidePanel.exe')">
+    <Error Text="Publish SlidePanel for win-x64 before building this installer."/>
+  </Target>
+</Project>
