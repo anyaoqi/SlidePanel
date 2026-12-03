@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using System.Reflection;
+using System.Linq;
 using System.Security;
 using Microsoft.Win32;
 
@@ -75,7 +75,10 @@ internal static class StartupManager
         if (!string.Equals(Path.GetFileNameWithoutExtension(processPath), "dotnet", StringComparison.OrdinalIgnoreCase))
             return $"\"{processPath}\"";
 
-        string? entryAssembly = Assembly.GetEntryAssembly()?.Location;
-        return string.IsNullOrWhiteSpace(entryAssembly) ? null : $"\"{processPath}\" \"{entryAssembly}\"";
+        string? entryAssembly = Environment.GetCommandLineArgs().FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(entryAssembly) ||
+            !entryAssembly.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            return null;
+        return $"\"{processPath}\" \"{Path.GetFullPath(entryAssembly)}\"";
     }
 }

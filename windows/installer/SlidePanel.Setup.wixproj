@@ -2,8 +2,9 @@
   <PropertyGroup>
     <InstallerPlatform>x64</InstallerPlatform>
     <OutputName>SlidePanel.Setup</OutputName>
+    <AppVersion Condition="'$(AppVersion)' == ''">0.2.0</AppVersion>
     <PublishDirectory>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\src\SlidePanel\bin\Prototype\win-x64'))</PublishDirectory>
-    <DefineConstants>PublishDirectory=$(PublishDirectory)</DefineConstants>
+    <DefineConstants>PublishDirectory=$(PublishDirectory);AppVersion=$(AppVersion)</DefineConstants>
   </PropertyGroup>
   <Target Name="CheckPublishedApp" BeforeTargets="Build" Condition="!Exists('$(PublishDirectory)\SlidePanel.exe')">
     <Error Text="Publish SlidePanel for win-x64 before building this installer."/>

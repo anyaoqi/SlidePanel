@@ -49,9 +49,15 @@ dotnet windows/src/SlidePanel/bin/Debug/net10.0-windows10.0.19041.0/SlidePanel.d
 dotnet run --project windows/tests/SlidePanel.GeometryChecks/SlidePanel.GeometryChecks.csproj
 ```
 
-## 生成 Windows 安装包
+## 打包单文件 EXE 与 Windows 安装包
 
 ```powershell
+# 单文件独立 exe（推荐，无需用户提前安装 .NET 10）
+dotnet publish windows/src/SlidePanel/SlidePanel.csproj -c Release -r win-x64 --self-contained true -m:1 `
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
+  -p:DebugType=None -p:DebugSymbols=false -o publish/single
+
+# 便携目录 + MSI 安装包
 dotnet publish windows/src/SlidePanel/SlidePanel.csproj -c Release -r win-x64 --self-contained true -m:1 -o windows/src/SlidePanel/bin/Prototype/win-x64
 dotnet build windows/installer/SlidePanel.Setup.wixproj -c Release -m:1
 ```

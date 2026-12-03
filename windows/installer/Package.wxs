@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="SlidePanel" Manufacturer="SlidePanel" Version="0.2.0"
+  <Package Name="SlidePanel" Manufacturer="SlidePanel" Version="$(var.AppVersion)"
            UpgradeCode="892e4f50-a6c6-47bf-9c68-b91563dae09e" Scope="perMachine" Language="1033">
     <MajorUpgrade DowngradeErrorMessage="A newer version of SlidePanel is already installed."/>
     <MediaTemplate EmbedCab="yes"/>

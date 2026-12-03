@@ -1,0 +1,120 @@
+name: Release Windows
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version increment type (ignored if explicit version is provided)"
+        required: true
+        type: choice
+        default: "patch"
+        options:
+          - patch
+          - minor
+          - major
+      version:
+        description: "Optional explicit version (e.g. 0.3.0), leave blank to auto-bump"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Resolve Version
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $ver = "${{ github.ref_name }}".TrimStart('v')
+          } elseif (-not [string]::IsNullOrWhiteSpace("${{ inputs.version }}")) {
+            $ver = "${{ inputs.version }}".Trim().TrimStart('v')
+          } else {
+            $tags = git tag -l "v[0-9]*.[0-9]*.[0-9]*" | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' }
+            if ($tags) {
+              $latest = $tags | Sort-Object { [version]($_ -replace '^v', '') } -Descending | Select-Object -First 1
+              $v = [version]($latest -replace '^v', '')
+            } else {
+              $v = [version]"0.2.0"
+            }
+            switch ("${{ inputs.bump }}") {
+              "major" { $ver = "$($v.Major + 1).0.0" }
+              "minor" { $ver = "$($v.Major).$($v.Minor + 1).0" }
+              default { $ver = "$($v.Major).$($v.Minor).$($v.Build + 1)" }
+            }
+          }
+
+          if ($ver -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Invalid semantic version: $ver (expected X.Y.Z)"
+          }
+
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=v$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Resolved release version: v$ver"
+
+      - name: Run Geometry Checks
+        run: dotnet run --project windows/tests/SlidePanel.GeometryChecks/SlidePanel.GeometryChecks.csproj -c Release
+
+      - name: Publish Single-File EXE
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.ver.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path "artifacts/single" | Out-Null
+          dotnet publish windows/src/SlidePanel/SlidePanel.csproj `
+            -c Release -r win-x64 --self-contained true -m:1 `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=None -p:DebugSymbols=false `
+            -p:Version=$ver -p:AssemblyVersion="$ver.0" -p:FileVersion="$ver.0" `
+            -o "artifacts/single"
+          Copy-Item "artifacts/single/SlidePanel.exe" "artifacts/SlidePanel-v$ver-win-x64.exe" -Force
+
+      - name: Publish Portable Zip & MSI Installer
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.ver.outputs.version }}"
+          $pubDir = "windows/src/SlidePanel/bin/Prototype/win-x64"
+          dotnet publish windows/src/SlidePanel/SlidePanel.csproj `
+            -c Release -r win-x64 --self-contained true -m:1 `
+            -p:DebugType=None -p:DebugSymbols=false `
+            -p:Version=$ver -p:AssemblyVersion="$ver.0" -p:FileVersion="$ver.0" `
+            -o $pubDir
+          Compress-Archive -Path "$pubDir/*" -DestinationPath "artifacts/SlidePanel-v$ver-win-x64-portable.zip" -Force
+
+          dotnet build windows/installer/SlidePanel.Setup.wixproj -c Release -m:1 -p:AppVersion=$ver
+          $msi = Get-ChildItem "windows/installer/bin" -Recurse -Filter "*.msi" | Select-Object -First 1
+          if (-not $msi) { throw "MSI output not found under windows/installer/bin" }
+          Copy-Item $msi.FullName "artifacts/SlidePanel-v$ver-win-x64.msi" -Force
+
+      - name: Create GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ver = "${{ steps.ver.outputs.version }}"
+          $tag = "${{ steps.ver.outputs.tag }}"
+          gh release create $tag `
+            "artifacts/SlidePanel-v$ver-win-x64.exe" `
+            "artifacts/SlidePanel-v$ver-win-x64-portable.zip" `
+            "artifacts/SlidePanel-v$ver-win-x64.msi" `
+            --target "${{ github.sha }}" `
+            --title "SlidePanel $tag" `
+            --generate-release-notes

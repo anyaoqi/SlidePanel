@@ -154,6 +154,7 @@ internal sealed class PadWorkspace(Grid host, string dataDirectory) : IDisposabl
     private Task<CoreWebView2Environment>? environment;
     private readonly DraftBridge draft = new(Path.Combine(dataDirectory, "draft.txt"));
     private readonly string faviconDirectory = Path.Combine(dataDirectory, "favicons");
+    private string? pagesDirectory;
     private bool disposed;
     private bool darkTheme;
     private CoreWebView2PreferredColorScheme colorScheme;
@@ -176,6 +177,28 @@ internal sealed class PadWorkspace(Grid host, string dataDirectory) : IDisposabl
         var web = Tabs.Select(tab => tab.View.CoreWebView2).FirstOrDefault(view => view is not null);
         if (web is not null)
             ApplyColorScheme(web);
+    }
+
+    private string EnsurePagesDirectory()
+    {
+        if (pagesDirectory is not null)
+            return pagesDirectory;
+        string targetDir = Path.Combine(dataDirectory, "Pages");
+        Directory.CreateDirectory(targetDir);
+        var assembly = typeof(PadWorkspace).Assembly;
+        foreach (string name in new[] { "draft.html", "guide.html" })
+        {
+            using var stream = assembly.GetManifestResourceStream($"SlidePanel.Pages.{name}");
+            if (stream is null)
+                continue;
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            byte[] content = buffer.ToArray();
+            string path = Path.Combine(targetDir, name);
+            if (!File.Exists(path) || !File.ReadAllBytes(path).AsSpan().SequenceEqual(content))
+                File.WriteAllBytes(path, content);
+        }
+        return pagesDirectory = targetDir;
     }
 
     private System.Drawing.Color DefaultPageColor(Uri? address) =>
@@ -449,7 +472,7 @@ internal sealed class PadWorkspace(Grid host, string dataDirectory) : IDisposabl
             return web;
         tab.Initialized = true;
         ApplyColorScheme(web);
-        web.SetVirtualHostNameToFolderMapping(StartHost, Path.Combine(AppContext.BaseDirectory, "Pages"),
+        web.SetVirtualHostNameToFolderMapping(StartHost, EnsurePagesDirectory(),
             CoreWebView2HostResourceAccessKind.Deny);
         web.Settings.AreHostObjectsAllowed = false;
         web.Settings.IsWebMessageEnabled = false;
