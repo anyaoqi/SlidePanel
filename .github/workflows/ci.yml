@@ -25,8 +25,13 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Build Windows App
-        run: dotnet build windows/src/SlidePanel/SlidePanel.csproj -c Release -m:1
-
       - name: Run Geometry Checks
         run: dotnet run --project windows/tests/SlidePanel.GeometryChecks/SlidePanel.GeometryChecks.csproj -c Release
+
+      - name: Verify Windows Packages
+        shell: pwsh
+        run: |
+          $app = Join-Path $env:RUNNER_TEMP "slidepanel-portable"
+          $setup = Join-Path $env:RUNNER_TEMP "slidepanel-setup"
+          dotnet publish windows/src/SlidePanel/SlidePanel.csproj -c Release -r win-x64 --self-contained true -m:1 -o $app
+          dotnet build windows/installer/SlidePanel.Setup.wixproj -c Release -m:1 "-p:PublishDirectory=$app" -o $setup

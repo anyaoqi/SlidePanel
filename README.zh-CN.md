@@ -26,11 +26,27 @@
 
 ---
 
+## 效果预览
+
+| 首页快捷访问 | 交互设置 |
+| :---: | :---: |
+| [![SlidePanel 深色首页的搜索框和网站快捷入口](imgs/home-blank.png)](imgs/home-blank.png) | [![SlidePanel 交互设置中的鼠标触边和全局快捷键选项](imgs/setting.png)](imgs/setting.png) |
+
+| ChatGPT | DeepSeek |
+| :---: | :---: |
+| [![在 SlidePanel 中打开 ChatGPT](imgs/chatgpt.png)](imgs/chatgpt.png) | [![在 SlidePanel 中打开 DeepSeek](imgs/deepseek.png)](imgs/deepseek.png) |
+
+| Google | 百度翻译 |
+| :---: | :---: |
+| [![在 SlidePanel 中打开 Google 搜索](imgs/google.png)](imgs/google.png) | [![在 SlidePanel 中打开百度翻译](imgs/fanyi.png)](imgs/fanyi.png) |
+
+---
+
 ## 🌟 核心特性
 
 - 🎯 **触边无焦点预览，用完即收**
-  - 支持屏幕左/右边缘、上/下热角、桌面边缘小箭头、系统托盘和全局快捷键呼出。
-  - 悬停预览时不抢占当前应用焦点；鼠标移出后按设定延迟自动收起（也可点击图钉固定展开）。
+  - 在「设置 → 交互 → 触发方式」可选择「鼠标触边和快捷键」（默认）、「仅快捷键」或「仅鼠标触边」。系统托盘始终可以手动显示或收起面板。
+  - 启用鼠标触边时，悬停在指定屏幕边缘或热角即可无焦点预览停靠面板，也可点击桌面边缘小箭头展开。移出后自动收起（可点击图钉固定）。「仅快捷键」模式下，鼠标移出时面板保持展开。
 - ⚡ **精细延迟控制与多屏避让**
   - 设置页提供 `0 ~ 2000 ms` 范围滑块，分别调节**显示延迟**与**隐藏延迟**，并支持一键**同步设置**。
   - 自动避开相邻屏幕接缝、任务栏保留区域与全屏前台窗口，完整支持负坐标多屏与每屏独立 DPI。
@@ -40,6 +56,8 @@
 - 🪟 **Windows 11 亚克力磨砂与自由停靠**
   - 支持跟随系统、浅色和深色主题，可实时调节玻璃透明度，首页支持必应每日壁纸。
   - 支持左侧停靠、右侧停靠或拖动标题栏转为**浮动窗口**，可自由调整宽高、自动隐藏或固定顶部地址栏。
+- 🔄 **自动检查更新**
+  - 启动后自动检查 GitHub Releases，并每 24 小时检查一次；新版本会在「设置 → 关于」和托盘通知中提示。
 - 🔒 **轻量、本地优先**
   - 直接复用系统自带 **Microsoft Edge WebView2 Runtime**，无需捆绑庞大浏览器内核。
   - 所有配置、页签状态、草稿与浏览数据均保存在本机 `%LOCALAPPDATA%\SlidePanel`，无任何云端追踪。
@@ -49,7 +67,7 @@
 ## 🚀 快速开始（Windows）
 
 ### 运行环境要求
-- **操作系统**：Windows 10 / Windows 11（x64）
+- **操作系统**：推荐 Windows 11（x64）。Windows 10（x64）最低要求 2004（内部版本 19041），仍受维护的版本见 [.NET 的 Windows 支持列表](https://learn.microsoft.com/dotnet/core/install/windows#supported-versions)。原生 ARM64、macOS 和 Linux 安装包尚在规划。
 - **浏览器内核**：[Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)（绝大多数 Windows 10/11 已自带）
 
 ### 下载与安装方式
@@ -69,7 +87,7 @@
 
 | 快捷键 | 功能说明 |
 | :--- | :--- |
-| `Ctrl` + `Shift` + `Space` | 全局唤起或收起面板（可在设置中修改） |
+| `Ctrl` + `Shift` + `Space` | 启用全局快捷键时可唤起或收起面板（可在设置中修改） |
 | `Ctrl` + `L` | 聚焦顶部地址栏 / 搜索框 |
 | `Ctrl` + `T` | 新建临时页签 |
 | `Ctrl` + `W` | 关闭当前临时页签 |

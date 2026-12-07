@@ -117,6 +117,22 @@ internal sealed class PanelHeaderOverlay : Window
             headerSlot.IsHitTestVisible = false;
         }
 
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            if (!show)
+            {
+                HideOverlay();
+                return;
+            }
+
+            animating = false;
+            slideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            headerSlot.BeginAnimation(OpacityProperty, null);
+            slideTransform.Y = 0;
+            headerSlot.Opacity = 1;
+            return;
+        }
+
         var duration = TimeSpan.FromMilliseconds(220);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         var slide = new DoubleAnimation(fromY, toY, duration) { EasingFunction = ease, FillBehavior = FillBehavior.Stop };

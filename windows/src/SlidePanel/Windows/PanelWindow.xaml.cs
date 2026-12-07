@@ -23,6 +23,7 @@ public partial class PanelWindow : Window
 
     private static readonly TimeSpan IdlePoll = TimeSpan.FromMilliseconds(40);
     private static readonly TimeSpan EdgePoll = TimeSpan.FromMilliseconds(10);
+    private static readonly TimeSpan PassivePoll = TimeSpan.FromMilliseconds(250);
     private const double HeaderRevealDip = 32;
     private const double HeaderHideGraceDip = 12;
     private const double HeaderHideDelay = .35;
@@ -125,6 +126,7 @@ public partial class PanelWindow : Window
         };
         HomeQuery.TextChanged += (_, _) => HomeInputHint.Visibility = Visibility.Collapsed;
         saveTimer.Tick += (_, _) => SaveSettings();
+        updateTimer.Tick += UpdateTimerTick;
 
         tray = new Forms.NotifyIcon
         {
@@ -133,8 +135,14 @@ public partial class PanelWindow : Window
             ContextMenuStrip = new Forms.ContextMenuStrip()
         };
         tray.ContextMenuStrip.Items.Add("显示 / 收起", null, (_, _) => Toggle());
+        tray.ContextMenuStrip.Items.Add("检查更新", null, (_, _) =>
+        {
+            _ = CheckForUpdatesAsync(manual: true);
+        });
+        tray.ContextMenuStrip.Items.Add(new Forms.ToolStripSeparator());
         tray.ContextMenuStrip.Items.Add("退出", null, (_, _) => Close());
         tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Toggle(); };
+        tray.BalloonTipClicked += (_, _) => OpenReleasePage();
 
         pointerTimer.Tick += ObservePointer;
         PreviewKeyDown += PanelKeyDown;
@@ -154,14 +162,15 @@ public partial class PanelWindow : Window
         source = HwndSource.FromHwnd(hwnd);
         source.AddHook(WindowMessage);
         ApplyAppearance();
-        ApplyShortcut(settings.Shortcut);
+        if (settings.ShortcutTriggerEnabled)
+            TryRegisterShortcut(settings.Shortcut);
+        RefreshShortcutControls();
     }
 
     private void LoadWorkspace(object sender, RoutedEventArgs e)
     {
         Loaded -= LoadWorkspace;
         RefreshDisplays();
-        bingWallpaper.Refresh();
         HideNative();
         tray.Visible = true;
         pointerTimer.Interval = IdlePoll;
@@ -171,8 +180,6 @@ public partial class PanelWindow : Window
             string.Equals(arg, "--tray", StringComparison.OrdinalIgnoreCase));
         if (!startInBackground)
             Open(activate: true);
-        else if (settings.Floating is not null)
-            Open(activate: false);
         else
             UpdateLauncher();
 
@@ -188,6 +195,7 @@ public partial class PanelWindow : Window
             tabs.FirstOrDefault() ?? workspace.Create("首页");
         workspaceLoaded = true;
         QueueSave();
+        InitializeUpdateChecks();
     }
 
     private static string PageTitle(Uri? address) =>
@@ -203,11 +211,13 @@ public partial class PanelWindow : Window
         if (Now >= refreshDisplaysAt)
             RefreshDisplays();
         var display = displays.FirstOrDefault(item => item.Bounds.Contains(pointer));
-        bool near = settings.Floating is null && settings.Trigger != EdgeTrigger.ShortcutOnly &&
+        bool canTriggerFromEdge = settings.MouseTriggerEnabled && settings.Floating is null;
+        bool near = canTriggerFromEdge &&
             display?.NearSide(pointer, settings.Side, 48) == true;
         bool onEdge = near && display!.CanTrigger(pointer, settings.Side, settings.Trigger,
             display.Pixels(2), display.Pixels(16), displays);
-        double tick = near || visible ? EdgePoll.TotalMilliseconds : IdlePoll.TotalMilliseconds;
+        TimeSpan poll = near || visible ? EdgePoll : canTriggerFromEdge ? IdlePoll : PassivePoll;
+        double tick = poll.TotalMilliseconds;
 
         if (!onEdge)
         {
@@ -234,13 +244,16 @@ public partial class PanelWindow : Window
         }
         pointerTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(1, tick));
 
-        if (visible && motion.Target == 0 && reverseOnReturn && openBounds.Contains(pointer))
+        if (settings.MouseTriggerEnabled && visible && motion.Target == 0 && reverseOnReturn && openBounds.Contains(pointer))
             Open(activate: false);
 
         if (!visible || motion.Target == 0)
             return;
 
         UpdateHeaderReveal(pointer);
+        if (!settings.MouseTriggerEnabled)
+            return;
+
         bool inside = openBounds.Contains(pointer) || InPanelTopGap(pointer);
         pointerEnteredPanel |= inside;
         var foreground = Desktop.ForegroundWindow;
@@ -480,6 +493,9 @@ public partial class PanelWindow : Window
             Arrange(monitor);
             Place(canSlide ? PanelDisplay.SlideX(settings.Side, openBounds, 0) : openBounds.Left, show: true);
             visible = true;
+            pointerTimer.Interval = EdgePoll;
+            workspace.RestoreActiveTab();
+            bingWallpaper.SetEnabled(settings.ShowWallpaper);
         }
 
         reverseOnReturn = false;
@@ -660,7 +676,7 @@ public partial class PanelWindow : Window
 
     private void UpdateLauncher()
     {
-        if (!settings.ShowLauncher || settings.Trigger == EdgeTrigger.ShortcutOnly || LauncherDisplay() is not { } display ||
+        if (visible || !settings.MouseTriggerEnabled || !settings.ShowLauncher || LauncherDisplay() is not { } display ||
             Desktop.ForegroundIsFullscreen(display.Bounds, hwnd))
         {
             launcher?.Hide();
@@ -693,7 +709,7 @@ public partial class PanelWindow : Window
         LeaveSettings();
         var tab = Tabs.SelectedItem as BrowserTab;
         SetPersistentStatus(tab?.StatusMessage ?? "");
-        workspace.Select(tab);
+        workspace.Select(tab, restore: visible);
         if (tab is not null)
             Tabs.ScrollIntoView(tab);
         UpdateBrowserControls(forceAddress: true);
@@ -1035,13 +1051,14 @@ public partial class PanelWindow : Window
         if (e.Cancel)
             return;
         closing = true;
+        bingWallpaper.SetEnabled(false);
+        updateTimer.Stop();
         pointerTimer.Stop();
         statusClearTimer.Stop();
         StopRendering();
         launcher?.Close();
         headerOverlay?.Close();
-        if (shortcutId != 0)
-            Desktop.UnregisterHotKey(hwnd, shortcutId);
+        UnregisterShortcut();
         source?.RemoveHook(WindowMessage);
         tray.Visible = false;
         tray.ContextMenuStrip?.Dispose();

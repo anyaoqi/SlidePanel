@@ -148,32 +148,50 @@ public partial class PanelWindow
             workspace.Create(PageTitle(address), restoreAddress: address);
     }
 
-    private bool ApplyShortcut(PanelShortcut candidate)
+    private bool TryRegisterShortcut(PanelShortcut candidate)
     {
         if (shortcutId != 0 && settings.Shortcut == candidate)
             return true;
 
         int nextId = shortcutId == 1 ? 2 : 1;
         if (!candidate.Register(hwnd, nextId))
-        {
-            if (shortcutId == 0)
-            {
-                Shortcut.Content = "快捷键被占用 · 修改";
-                UpdateCollapseButtonHint();
-            }
             return false;
-        }
 
-        if (shortcutId != 0)
-            Desktop.UnregisterHotKey(hwnd, shortcutId);
+        UnregisterShortcut();
         shortcutId = nextId;
-        settings.Shortcut = candidate;
-        string hint = candidate.ToString();
-        Shortcut.Content = hint;
-        UpdateCollapseButtonHint();
-        launcher?.SetShortcutHint(hint);
-        QueueSave();
         return true;
+    }
+
+    private void UnregisterShortcut()
+    {
+        if (shortcutId == 0)
+            return;
+        Desktop.UnregisterHotKey(hwnd, shortcutId);
+        shortcutId = 0;
+    }
+
+    private void RefreshShortcutControls()
+    {
+        string combination = settings.Shortcut.ToString();
+        Shortcut.Content = shortcutId == 0 ? "快捷键被占用 · 修改" : combination;
+        Shortcut.Visibility = settings.ShortcutTriggerEnabled ? Visibility.Visible : Visibility.Collapsed;
+        ShortcutSettingsButton.Content = settings.ShortcutTriggerEnabled ? Shortcut.Content : combination;
+        GlobalShortcutHint.Text = settings.ShortcutTriggerEnabled
+            ? "在任何应用中使用全局快捷键展开或收起面板。"
+            : "仅鼠标触边模式下，全局快捷键已停用。";
+        UpdateCollapseButtonHint();
+        launcher?.SetShortcutHint(shortcutId == 0 ? null : combination);
+    }
+
+    private string? SaveShortcut(PanelShortcut candidate)
+    {
+        if (settings.ShortcutTriggerEnabled && !TryRegisterShortcut(candidate))
+            return "这个组合已被其他程序占用，请换一个。";
+
+        settings.Shortcut = candidate;
+        RefreshShortcutControls();
+        QueueSave();
+        return null;
     }
 
     private void UpdateCollapseButtonHint()
@@ -206,7 +224,7 @@ public partial class PanelWindow
             input.Text = candidate.ToString();
         };
         dialog = new PanelPrompt(this, "全局快捷键", "按住 Ctrl、Alt 或 Win，再按字母、数字、空格或 F 键。", "快捷键组合",
-            input, () => ApplyShortcut(candidate) ? null : "这个组合已被其他程序占用，请换一个。", "保存", null,
+            input, () => SaveShortcut(candidate), "保存", null,
             ("恢复默认", () =>
             {
                 candidate = PanelShortcut.Default;

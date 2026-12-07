@@ -61,9 +61,9 @@ public partial class PanelWindow
                 return new HomeSite(name, address, tab.FavoriteInitial, icon, tab);
             })
             .ToArray();
-        var addresses = favorites.Select(site => site.Address.AbsoluteUri).ToHashSet(StringComparer.Ordinal);
+        var favoritePresets = favorites.Select(site => PresetFor(site.Address)).ToHashSet();
         HomeSites.ItemsSource = favorites.Concat(defaultHomeSites.Where(site =>
-            !addresses.Contains(site.Address.AbsoluteUri) &&
+            !favoritePresets.Contains(site) &&
             !settings.HiddenHomeSites.Contains(site.Address.AbsoluteUri, StringComparer.Ordinal))).ToArray();
         RestoreHomeSitesButton.Visibility = settings.HiddenHomeSites.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         RestorePresetsSettingsButton.IsEnabled = settings.HiddenHomeSites.Length > 0;

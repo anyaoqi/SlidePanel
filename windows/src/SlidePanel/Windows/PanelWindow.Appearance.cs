@@ -31,6 +31,7 @@ public partial class PanelWindow
         ("ControlActive", "#8CFFFFFF", "#614E5E82"),
         ("Accent", "#354D85", "#C0D1FF"),
         ("ActionSurface", "#2E5985", "#3C6694"),
+        ("ActionText", "#FFFFFF", "#FFFFFF"),
         ("ActionHover", "#234C75", "#4A77A9"),
         ("ActionPressed", "#193E61", "#365985"),
         ("GripMark", "#8397B0", "#8298B4"),
@@ -42,6 +43,7 @@ public partial class PanelWindow
 
     internal ResourceDictionary AppearanceResources { get; } = new();
     private bool? darkAppearance;
+    private bool? highContrastAppearance;
     private bool? acrylicRequested;
     private bool acrylicEnabled;
     private GradientStop? wallpaperVeilTop;
@@ -53,17 +55,20 @@ public partial class PanelWindow
     private void ApplyAppearance()
     {
         bool dark = settings.Theme == PanelTheme.Dark || settings.Theme == PanelTheme.System && SystemPrefersDark();
-        bool paletteChanged = darkAppearance != dark;
-        if (paletteChanged)
+        bool highContrast = SystemParameters.HighContrast;
+        bool paletteChanged = darkAppearance != dark || highContrastAppearance != highContrast;
+        if (paletteChanged || highContrast)
         {
             darkAppearance = dark;
+            highContrastAppearance = highContrast;
             foreach (var (key, light, night) in Palette)
-                AppearanceResources[key] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(dark ? night : light));
+                AppearanceResources[key] = highContrast ? HighContrastBrush(key)
+                    : new SolidColorBrush((Color)ColorConverter.ConvertFromString(dark ? night : light));
         }
 
         if (source is not null)
         {
-            bool enable = settings.GlassEnabled && !SystemParameters.HighContrast &&
+            bool enable = settings.GlassEnabled && !highContrast &&
                 !Equals(Registry.GetValue(Personalize, "EnableTransparency", 1), 0);
             if (acrylicRequested != enable || paletteChanged)
             {
@@ -78,11 +83,24 @@ public partial class PanelWindow
             return;
         UpdateGlassTint();
         UpdateWallpaperVeil(dark);
+        UpdateWallpaperLayerVisibility();
     }
+
+    private static Brush HighContrastBrush(string key) => key switch
+    {
+        "TextPrimary" or "TextSecondary" or "Outline" or "GripMark" => SystemColors.WindowTextBrush,
+        "Accent" or "DangerText" => SystemColors.HotTrackBrush,
+        "ActionSurface" or "ActionHover" or "ActionPressed" => SystemColors.HighlightBrush,
+        "ActionText" => SystemColors.HighlightTextBrush,
+        "ControlHover" or "ControlPressed" or "ControlActive" or "FieldFocused" or
+            "DangerHover" or "DangerPressed" => SystemColors.ControlBrush,
+        "AmbientTint" or "SettingsMenuTint" => Brushes.Transparent,
+        _ => SystemColors.WindowBrush
+    };
 
     private void UpdateWallpaperLayerVisibility()
     {
-        bool showImage = settings.ShowWallpaper && HomeWallpaperBrush.ImageSource is not null;
+        bool showImage = settings.ShowWallpaper && !SystemParameters.HighContrast && HomeWallpaperBrush.ImageSource is not null;
         HomeWallpaperLayer.Visibility = showImage ? Visibility.Visible : Visibility.Collapsed;
         HomeWallpaperCaptionPill.Visibility = showImage && !string.IsNullOrWhiteSpace(HomeWallpaperCaption.Text)
             ? Visibility.Visible : Visibility.Collapsed;
@@ -172,6 +190,7 @@ public partial class PanelWindow
     private void WallpaperToggleClicked(object sender, RoutedEventArgs e)
     {
         settings.ShowWallpaper = WallpaperToggle.IsChecked == true;
+        bingWallpaper.SetEnabled(settings.ShowWallpaper);
         UpdateWallpaperLayerVisibility();
         QueueSave();
     }

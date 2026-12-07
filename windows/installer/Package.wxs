@@ -1,8 +1,13 @@
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package Name="SlidePanel" Manufacturer="SlidePanel" Version="$(var.AppVersion)"
            UpgradeCode="892e4f50-a6c6-47bf-9c68-b91563dae09e" Scope="perMachine" Language="1033">
     <MajorUpgrade DowngradeErrorMessage="A newer version of SlidePanel is already installed."/>
     <MediaTemplate EmbedCab="yes"/>
+
+    <Icon Id="SlidePanelIcon" SourceFile="..\src\SlidePanel\Assets\app.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="SlidePanelIcon"/>
+
     <Property Id="WEBVIEW2_MACHINE">
       <RegistrySearch Id="RuntimeMachine" Root="HKLM" Bitness="always32" Type="raw"
                       Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv"/>
@@ -13,14 +18,29 @@
     </Property>
     <Launch Condition='Installed OR (WEBVIEW2_MACHINE AND WEBVIEW2_MACHINE &lt;&gt; "0.0.0.0") OR (WEBVIEW2_USER AND WEBVIEW2_USER &lt;&gt; "0.0.0.0")'
             Message="Install the Microsoft Edge WebView2 Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/ and run SlidePanel Setup again."/>
+
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="SlidePanel"/>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder"/>
+    <StandardDirectory Id="DesktopFolder"/>
+
     <Feature Id="SlidePanelFeature" Title="SlidePanel">
       <ComponentGroupRef Id="ApplicationFiles"/>
     </Feature>
+
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch SlidePanel"/>
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1"/>
+    <Property Id="WixShellExecTarget" Value="[#SlidePanelExe]"/>
+    <CustomAction Id="LaunchApplication" DllEntry="WixShellExec" Impersonate="yes" BinaryRef="Wix4UtilCA_X86" />
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER"/>
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApplication"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed"/>
+    </UI>
   </Package>
+
   <Fragment>
     <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
       <Files Include="$(var.PublishDirectory)\**">
@@ -28,10 +48,14 @@
         <Exclude Files="$(var.PublishDirectory)\**\*.pdb"/>
       </Files>
       <Component Id="SlidePanelLauncher">
-        <File Id="SlidePanelExe" Source="$(var.PublishDirectory)\SlidePanel.exe" KeyPath="yes">
-          <Shortcut Id="SlidePanelStartMenu" Directory="ProgramMenuFolder" Name="SlidePanel" Advertise="yes"
-                    WorkingDirectory="INSTALLFOLDER"/>
-        </File>
+        <File Id="SlidePanelExe" Source="$(var.PublishDirectory)\SlidePanel.exe" KeyPath="yes"/>
+      </Component>
+      <Component Id="SlidePanelShortcuts" Directory="ProgramMenuFolder">
+        <Shortcut Id="SlidePanelStartMenu" Name="SlidePanel" Target="[INSTALLFOLDER]SlidePanel.exe"
+                  WorkingDirectory="INSTALLFOLDER" Icon="SlidePanelIcon"/>
+        <Shortcut Id="SlidePanelDesktop" Directory="DesktopFolder" Name="SlidePanel" Target="[INSTALLFOLDER]SlidePanel.exe"
+                  WorkingDirectory="INSTALLFOLDER" Icon="SlidePanelIcon"/>
+        <RegistryValue Root="HKCU" Key="Software\SlidePanel" Name="installed" Type="integer" Value="1" KeyPath="yes"/>
       </Component>
     </ComponentGroup>
   </Fragment>

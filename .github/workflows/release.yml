@@ -41,11 +41,14 @@ jobs:
       - name: Resolve Version
         id: ver
         shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+          VERSION_BUMP: ${{ inputs.bump }}
         run: |
-          if ("${{ github.ref_type }}" -eq "tag") {
-            $ver = "${{ github.ref_name }}".TrimStart('v')
-          } elseif (-not [string]::IsNullOrWhiteSpace("${{ inputs.version }}")) {
-            $ver = "${{ inputs.version }}".Trim().TrimStart('v')
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            $ver = $env:GITHUB_REF_NAME.TrimStart('v')
+          } elseif (-not [string]::IsNullOrWhiteSpace($env:REQUESTED_VERSION)) {
+            $ver = $env:REQUESTED_VERSION.Trim().TrimStart('v')
           } else {
             $tags = git tag -l "v[0-9]*.[0-9]*.[0-9]*" | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' }
             if ($tags) {
@@ -54,7 +57,7 @@ jobs:
             } else {
               $v = [version]"0.2.0"
             }
-            switch ("${{ inputs.bump }}") {
+            switch ($env:VERSION_BUMP) {
               "major" { $ver = "$($v.Major + 1).0.0" }
               "minor" { $ver = "$($v.Major).$($v.Minor + 1).0" }
               default { $ver = "$($v.Major).$($v.Minor).$($v.Build + 1)" }
@@ -91,7 +94,7 @@ jobs:
         shell: pwsh
         run: |
           $ver = "${{ steps.ver.outputs.version }}"
-          $pubDir = "windows/src/SlidePanel/bin/Prototype/win-x64"
+          $pubDir = Join-Path $env:GITHUB_WORKSPACE "artifacts/portable"
           dotnet publish windows/src/SlidePanel/SlidePanel.csproj `
             -c Release -r win-x64 --self-contained true -m:1 `
             -p:DebugType=None -p:DebugSymbols=false `
@@ -99,10 +102,8 @@ jobs:
             -o $pubDir
           Compress-Archive -Path "$pubDir/*" -DestinationPath "artifacts/SlidePanel-v$ver-win-x64-portable.zip" -Force
 
-          dotnet build windows/installer/SlidePanel.Setup.wixproj -c Release -m:1 -p:AppVersion=$ver
-          $msi = Get-ChildItem "windows/installer/bin" -Recurse -Filter "*.msi" | Select-Object -First 1
-          if (-not $msi) { throw "MSI output not found under windows/installer/bin" }
-          Copy-Item $msi.FullName "artifacts/SlidePanel-v$ver-win-x64.msi" -Force
+          dotnet build windows/installer/SlidePanel.Setup.wixproj -c Release -m:1 -p:AppVersion=$ver "-p:PublishDirectory=$pubDir" -o "artifacts/setup"
+          Copy-Item "artifacts/setup/SlidePanel.Setup.msi" "artifacts/SlidePanel-v$ver-win-x64.msi" -Force
 
       - name: Create GitHub Release
         shell: pwsh

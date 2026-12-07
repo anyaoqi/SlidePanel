@@ -26,11 +26,27 @@ Switching back and forth with `Alt + Tab` breaks your flow when you only want to
 
 ---
 
+## Preview
+
+| Quick-access home | Interaction settings |
+| :---: | :---: |
+| [![SlidePanel home in dark mode with a search bar and website shortcuts](imgs/home-blank.png)](imgs/home-blank.png) | [![SlidePanel settings for mouse-edge and global hotkey triggers](imgs/setting.png)](imgs/setting.png) |
+
+| ChatGPT | DeepSeek |
+| :---: | :---: |
+| [![ChatGPT open in SlidePanel](imgs/chatgpt.png)](imgs/chatgpt.png) | [![DeepSeek open in SlidePanel](imgs/deepseek.png)](imgs/deepseek.png) |
+
+| Google | Baidu Translate |
+| :---: | :---: |
+| [![Google Search open in SlidePanel](imgs/google.png)](imgs/google.png) | [![Baidu Translate open in SlidePanel](imgs/fanyi.png)](imgs/fanyi.png) |
+
+---
+
 ## 🌟 Features
 
 - 🎯 **Non-Intrusive Edge Peek**
-  - Trigger from the left/right screen edge, top/bottom corner, floating edge launcher, system tray, or global hotkey.
-  - Hover preview opens without stealing focus; moving outside automatically collapses the panel (unless pinned).
+  - In **Settings → Interaction → Trigger method**, choose both mouse and hotkey (default), hotkey only, or mouse only. The system tray can always show or hide the panel.
+  - When mouse triggering is enabled, hovering at the selected edge or corner opens the docked panel without stealing focus. The optional edge launcher also opens it. The panel collapses when the cursor leaves unless pinned. Hotkey-only mode keeps the panel open when the cursor leaves.
 - ⚡ **Precision Timing & Smooth Motion**
   - Customize **Show Delay** and **Hide Delay** (`0 – 2000 ms`) with sliders — sync both with one toggle or tune them independently.
   - Supports multi-monitor seams, taskbar work-area avoidance, per-monitor DPI, and fullscreen foreground suppression.
@@ -40,6 +56,8 @@ Switching back and forth with `Alt + Tab` breaks your flow when you only want to
 - 🪟 **Native Windows 11 Acrylic & Flexible Layout**
   - System / Light / Dark themes with live **Acrylic glass transparency** adjustment and optional daily Bing wallpaper on the home view.
   - Dock on the **Left** or **Right**, drag the title grip to **Float** anywhere, resize any edge/corner, and auto-hide or pin the header bar.
+- 🔄 **Automatic Update Checks**
+  - Checks GitHub Releases shortly after launch and every 24 hours; new versions appear in **Settings → About** and as a tray notification.
 - 🔒 **Lightweight & Local-First**
   - Powered by the built-in **Microsoft Edge WebView2 Runtime** — no bloated bundled browser binary.
   - All workspace settings, tabs, drafts, and browser profiles are stored locally under `%LOCALAPPDATA%\SlidePanel`.
@@ -49,7 +67,7 @@ Switching back and forth with `Alt + Tab` breaks your flow when you only want to
 ## 🚀 Quick Start (Windows)
 
 ### Requirements
-- **OS**: Windows 10 / Windows 11 (x64)
+- **OS**: Windows 11 (x64) recommended. Windows 10 (x64) requires at least version 2004 (build 19041). Check [.NET's Windows support matrix](https://learn.microsoft.com/dotnet/core/install/windows#supported-versions) for currently serviced editions. Native ARM64, macOS, and Linux packages are planned.
 - **WebView2**: [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (preinstalled on most Windows 10/11 systems)
 
 ### Installation Options
@@ -69,7 +87,7 @@ Download the latest build from [GitHub Releases](https://github.com/anyaoqi/Slid
 
 | Shortcut | Action |
 | :--- | :--- |
-| `Ctrl` + `Shift` + `Space` | Toggle panel open / collapsed *(customizable in Settings)* |
+| `Ctrl` + `Shift` + `Space` | Show or hide the panel when the global hotkey is enabled *(customizable in Settings)* |
 | `Ctrl` + `L` | Focus address / search bar |
 | `Ctrl` + `T` | Open a new temporary tab |
 | `Ctrl` + `W` | Close current temporary tab |

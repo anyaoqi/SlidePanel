@@ -11,6 +11,7 @@ using SlidePanel.Storage;
 namespace SlidePanel.Windows;
 
 internal enum PanelTheme { System, Light, Dark }
+internal enum PanelTriggerMode { MouseAndShortcut, ShortcutOnly, MouseOnly }
 
 internal sealed class WorkspaceSettings
 {
@@ -36,9 +37,20 @@ internal sealed class WorkspaceSettings
     public bool ShowWallpaper { get; set; } = true;
     public bool ShowLauncher { get; set; } = true;
     public bool PinHeader { get; set; }
+    public bool AutoCheckUpdates { get; set; } = true;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? LastUpdateCheckUtc { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LastNotifiedUpdateVersion { get; set; }
     public DockSide Side { get; set; }
     public EdgeTrigger Trigger { get; set; }
+    public PanelTriggerMode TriggerMode { get; set; }
     public PanelShortcut Shortcut { get; set; } = PanelShortcut.Default;
+
+    [JsonIgnore]
+    public bool MouseTriggerEnabled => TriggerMode != PanelTriggerMode.ShortcutOnly;
+    [JsonIgnore]
+    public bool ShortcutTriggerEnabled => TriggerMode != PanelTriggerMode.MouseOnly;
 
     public const int DefaultDelay = 120;
     public const int MinPointerDelay = 0;
@@ -138,7 +150,14 @@ internal sealed class WorkspaceStore(string path)
         settings.GlassTransparency = Math.Clamp(settings.GlassTransparency, 0, 100);
         if (!Enum.IsDefined(settings.Side))
             settings.Side = DockSide.Right;
-        if (!Enum.IsDefined(settings.Trigger))
+        if (!Enum.IsDefined(settings.TriggerMode))
+            settings.TriggerMode = PanelTriggerMode.MouseAndShortcut;
+        if (settings.Trigger == EdgeTrigger.ShortcutOnly)
+        {
+            settings.TriggerMode = PanelTriggerMode.ShortcutOnly;
+            settings.Trigger = EdgeTrigger.Edge;
+        }
+        else if (!Enum.IsDefined(settings.Trigger))
             settings.Trigger = EdgeTrigger.Edge;
         if (!settings.Shortcut.IsValid)
             settings.Shortcut = PanelShortcut.Default;

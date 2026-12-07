@@ -84,6 +84,7 @@ public partial class PanelWindow
         {
             SelectOption(PositionOptions, settings.Floating is null ? settings.Side.ToString() : "Float");
             SelectOption(HeaderModeOptions, settings.PinHeader ? "Pinned" : "Auto");
+            SelectOption(TriggerModeOptions, settings.TriggerMode.ToString());
             SelectOption(TriggerOptions, settings.Trigger.ToString());
             RefreshDelayControls();
             SelectOption(ThemeOptions, settings.Theme.ToString());
@@ -93,15 +94,16 @@ public partial class PanelWindow
             ShowLauncherToggle.IsChecked = settings.ShowLauncher;
             StartupToggle.IsEnabled = StartupManager.IsSupported;
             StartupToggle.IsChecked = StartupManager.IsSupported && StartupManager.IsEnabled();
+            AutoUpdateToggle.IsChecked = settings.AutoCheckUpdates;
             RefreshGlassControls();
             SlowMotionSetting.IsChecked = settings.SlowMotion;
-            DwellSection.Visibility = settings.Trigger == EdgeTrigger.ShortcutOnly ? Visibility.Collapsed : Visibility.Visible;
-            ShowLauncherToggle.Visibility = settings.Trigger == EdgeTrigger.ShortcutOnly ? Visibility.Collapsed : Visibility.Visible;
+            MouseTriggerSection.Visibility = settings.MouseTriggerEnabled ? Visibility.Visible : Visibility.Collapsed;
             SizeReadout.Text = monitor is null ? "" :
                 $"当前尺寸  {monitor.Dips(openBounds.Width):0} × {monitor.Dips(openBounds.Height):0}";
             ResetSizeButton.IsEnabled = settings.Height is not null || settings.DockTop != 0 || Math.Abs(settings.Width - 620) > 0.5;
             SettingsDownloads.IsEnabled = (workspace.LastDownloadTab ?? Current)?.View.CoreWebView2 is not null;
             RestorePresetsSettingsButton.IsEnabled = settings.HiddenHomeSites.Length > 0;
+            RefreshUpdateUi();
         }
         finally
         {
@@ -127,6 +129,7 @@ public partial class PanelWindow
             "Window" => "停靠方向、窗口尺寸与边缘管理",
             "Interaction" => "触发方式、延迟节奏与全局快捷键",
             "Tools" => "内置工具、本地文档与默认项恢复",
+            "About" => "版本信息与自动更新",
             _ => "主题、磨砂材质与首页壁纸"
         };
     }
@@ -166,6 +169,31 @@ public partial class PanelWindow
         settings.PinHeader = Equals(((RadioButton)sender).Tag, "Pinned");
         SyncHeaderPresentation();
         UpdateBrowserControls();
+        QueueSave();
+    }
+
+    private void TriggerModeChanged(object sender, RoutedEventArgs e)
+    {
+        if (refreshingSettings) return;
+        var mode = Enum.Parse<PanelTriggerMode>((string)((RadioButton)sender).Tag);
+        if (mode == settings.TriggerMode)
+            return;
+        if (mode != PanelTriggerMode.MouseOnly && !TryRegisterShortcut(settings.Shortcut))
+        {
+            RefreshSettingsPage();
+            ShowTransientStatus("全局快捷键被占用，请先修改快捷键。");
+            return;
+        }
+
+        settings.TriggerMode = mode;
+        if (!settings.ShortcutTriggerEnabled)
+            UnregisterShortcut();
+        approachAt = null;
+        outsideAt = null;
+        reverseOnReturn = false;
+        RefreshShortcutControls();
+        RefreshSettingsPage();
+        UpdateLauncher();
         QueueSave();
     }
 

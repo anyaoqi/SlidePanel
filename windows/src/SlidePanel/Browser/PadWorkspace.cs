@@ -11,6 +11,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -151,6 +152,42 @@ internal sealed class PadWorkspace(Grid host, string dataDirectory) : IDisposabl
     public static Uri DraftPage { get; } = new($"https://{StartHost}/draft.html");
     public static Uri GuidePage { get; } = new($"https://{StartHost}/guide.html");
 
+    private const string HorizontalScrollbarScript = """
+        (() => {
+            const stylesheet = new CSSStyleSheet();
+            stylesheet.replaceSync(`
+                @media (forced-colors: none) {
+                    ::-webkit-scrollbar {
+                        height: 14px !important;
+                    }
+                    ::-webkit-scrollbar-track:horizontal {
+                        background: light-dark(rgb(100 116 139 / 4%), rgb(203 213 225 / 5%)) !important;
+                    }
+                    ::-webkit-scrollbar-track:horizontal:hover,
+                    :where(html[data-slidepanel-scrollbar-near], html[data-slidepanel-scrollbar-near] *)::-webkit-scrollbar-track:horizontal {
+                        background: light-dark(rgb(100 116 139 / 12%), rgb(203 213 225 / 13%)) !important;
+                    }
+                    ::-webkit-scrollbar-thumb:horizontal {
+                        background: linear-gradient(
+                            light-dark(rgb(100 116 139 / 18%), rgb(226 232 240 / 23%)),
+                            light-dark(rgb(100 116 139 / 26%), rgb(203 213 225 / 17%))
+                        ) padding-box !important;
+                        border: 2px solid transparent !important;
+                        border-radius: 6px !important;
+                    }
+                    ::-webkit-scrollbar-thumb:horizontal:hover,
+                    :where(html[data-slidepanel-scrollbar-near], html[data-slidepanel-scrollbar-near] *)::-webkit-scrollbar-thumb:horizontal {
+                        background: light-dark(rgb(71 85 105 / 65%), rgb(203 213 225 / 62%)) padding-box !important;
+                    }
+                    ::-webkit-scrollbar-thumb:horizontal:active {
+                        background: light-dark(rgb(71 85 105 / 82%), rgb(203 213 225 / 80%)) padding-box !important;
+                    }
+                }
+            `);
+            document.adoptedStyleSheets.push(stylesheet);
+        })()
+        """;
+
     private Task<CoreWebView2Environment>? environment;
     private readonly DraftBridge draft = new(Path.Combine(dataDirectory, "draft.txt"));
     private readonly string faviconDirectory = Path.Combine(dataDirectory, "favicons");
@@ -246,7 +283,7 @@ internal sealed class PadWorkspace(Grid host, string dataDirectory) : IDisposabl
         return tab;
     }
 
-    public void Select(BrowserTab? tab)
+    public void Select(BrowserTab? tab, bool restore = true)
     {
         if (Active is not null && Active != tab)
             Active.View.Visibility = Visibility.Hidden;
@@ -256,11 +293,17 @@ internal sealed class PadWorkspace(Grid host, string dataDirectory) : IDisposabl
             tab.View.Visibility = tab.Failure is null &&
                 (tab.RequestedAddress is not null || tab.View.CoreWebView2 is not null)
                 ? Visibility.Visible : Visibility.Hidden;
-            if (tab.PendingRestore && tab.RequestedAddress is { } address)
-                _ = NavigateAsync(tab, address);
+            if (restore)
+                RestoreActiveTab();
         }
         Changed?.Invoke();
         StateChanged?.Invoke();
+    }
+
+    public void RestoreActiveTab()
+    {
+        if (Active is { PendingRestore: true, RequestedAddress: { } address } tab)
+            _ = NavigateAsync(tab, address);
     }
 
     public void SetFavorite(BrowserTab tab, Uri? address)
@@ -477,6 +520,27 @@ internal sealed class PadWorkspace(Grid host, string dataDirectory) : IDisposabl
         web.Settings.AreHostObjectsAllowed = false;
         web.Settings.IsWebMessageEnabled = false;
         web.Settings.AreDevToolsEnabled = false;
+        ulong? scrollbarNavigation = null;
+        bool scrollbarNearby = false;
+
+        void UpdateScrollbarProximity(bool pointerInside)
+        {
+            if (scrollbarNavigation != tab.NavigationId)
+                return;
+
+            double revealDepth = scrollbarNearby ? 40 : 28;
+            bool nearby = pointerInside && Mouse.GetPosition(view).Y >= view.ActualHeight - revealDepth;
+            if (nearby == scrollbarNearby)
+                return;
+
+            scrollbarNearby = nearby;
+            string show = nearby ? "true" : "false";
+            _ = ApplyScrollbarScriptAsync(web, $"document.documentElement.toggleAttribute('data-slidepanel-scrollbar-near', {show})");
+        }
+
+        view.AddHandler(UIElement.MouseMoveEvent, new MouseEventHandler((_, _) => UpdateScrollbarProximity(true)),
+            handledEventsToo: true);
+        view.MouseLeave += (_, _) => UpdateScrollbarProximity(false);
         web.WebMessageReceived += (_, args) => draft.Receive(web, args);
         web.NavigationStarting += (_, args) =>
         {
@@ -490,6 +554,8 @@ internal sealed class PadWorkspace(Grid host, string dataDirectory) : IDisposabl
             }
             web.Settings.IsWebMessageEnabled = destination == DraftPage;
             ApplyViewBackground(view, destination);
+            scrollbarNavigation = null;
+            scrollbarNearby = false;
             tab.NavigationId = args.NavigationId;
             tab.NavigationUri = args.Uri;
             tab.IsLoading = true;
@@ -497,6 +563,19 @@ internal sealed class PadWorkspace(Grid host, string dataDirectory) : IDisposabl
             NotifyIfActive(tab);
             if (ReferenceEquals(tab, Active))
                 Report?.Invoke("正在加载…");
+        };
+        web.DOMContentLoaded += async (_, args) =>
+        {
+            if (args.NavigationId != tab.NavigationId ||
+                !Uri.TryCreate(web.Source, UriKind.Absolute, out var address) ||
+                !IsWebAddress(address) || address.Host == StartHost)
+                return;
+
+            await ApplyScrollbarScriptAsync(web, HorizontalScrollbarScript);
+            if (args.NavigationId != tab.NavigationId || tab.View != view)
+                return;
+            scrollbarNavigation = args.NavigationId;
+            UpdateScrollbarProximity(view.IsMouseOver);
         };
         web.NavigationCompleted += (_, args) =>
         {
@@ -549,6 +628,15 @@ internal sealed class PadWorkspace(Grid host, string dataDirectory) : IDisposabl
         };
         Changed?.Invoke();
         return web;
+    }
+
+    private static async Task ApplyScrollbarScriptAsync(CoreWebView2 web, string script)
+    {
+        try { await web.ExecuteScriptAsync(script); }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException)
+        {
+            Trace.WriteLine(ex);
+        }
     }
 
     private void CommitAddress(BrowserTab tab, string source)

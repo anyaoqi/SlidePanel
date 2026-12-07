@@ -41,10 +41,29 @@ internal sealed class BingWallpaper
             Interval = TimeSpan.FromMinutes(30)
         };
         refreshTimer.Tick += (_, _) => Refresh();
-        refreshTimer.Start();
     }
 
-    public void Refresh()
+    public void SetEnabled(bool enabled)
+    {
+        if (enabled == refreshTimer.IsEnabled)
+            return;
+
+        if (enabled)
+        {
+            refreshTimer.Start();
+            Refresh();
+        }
+        else
+        {
+            refreshTimer.Stop();
+            refreshToken?.Cancel();
+            refreshToken?.Dispose();
+            refreshToken = null;
+            lastAttempt = null;
+        }
+    }
+
+    private void Refresh()
     {
         if (!loaded)
         {
@@ -58,6 +77,7 @@ internal sealed class BingWallpaper
 
         lastAttempt = today;
         refreshToken?.Cancel();
+        refreshToken?.Dispose();
         var tokenSource = new CancellationTokenSource();
         refreshToken = tokenSource;
         _ = RefreshAsync(tokenSource.Token);
@@ -71,7 +91,7 @@ internal sealed class BingWallpaper
             try
             {
                 if (File.Exists(imagePath))
-                    Publish(Load(imagePath), ReadCopyright());
+                    Publish(await Task.Run(() => Load(imagePath)), ReadCopyright());
             }
             finally
             {
@@ -92,7 +112,7 @@ internal sealed class BingWallpaper
             {
                 if (ReadStamp(metadataPath) == DateOnly.FromDateTime(DateTime.Today) && File.Exists(imagePath))
                 {
-                    Publish(Load(imagePath), ReadCopyright());
+                    Publish(await Task.Run(() => Load(imagePath), cancellationToken), ReadCopyright());
                     return;
                 }
 
@@ -117,7 +137,7 @@ internal sealed class BingWallpaper
                 await File.WriteAllTextAsync(metadataPath, DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd"),
                     cancellationToken);
                 await File.WriteAllTextAsync(copyrightPath, copyright ?? "", cancellationToken);
-                Publish(Load(imagePath), copyright);
+                Publish(await Task.Run(() => Load(imagePath), cancellationToken), copyright);
             }
             catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or IOException or
                                        UnauthorizedAccessException or JsonException or IndexOutOfRangeException or
